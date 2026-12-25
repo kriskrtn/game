@@ -77,9 +77,22 @@ label.field{display:block;color:#d9e3f7;font-size:13px}input[type=file]{font:inh
 <p class="sub">На каждый вопрос даётся 60 секунд. За правильный ответ — 1 балл. Неправильный ответ или истечение времени не останавливают игру.</p>
 <button class="btn" id="startBtn">Начать игру</button>
 </section>
+<section id="turn" class="screen hidden">
+  <div style="font-size:52px">🎤</div>
+  <p class="sub">СЕЙЧАС ОТВЕЧАЕТ</p>
+  <div class="big" id="turnTeamName"></div>
+  <p class="sub">Приготовьтесь! Вопрос появится через 10 секунд.</p>
+  <div class="pill" id="turnCountdown">10</div>
+</section>
 <section id="game" class="hidden">
 <div class="statusrow"><span id="questionNumber">ВОПРОС 1</span><span class="pill" id="currentTeam">Ход команды</span></div>
-<div class="statusrow" style="margin-top:12px"><span>Время на ответ</span><span class="pill" id="timerDisplay">01:00</span></div>
+<div class="statusrow" style="margin-top:12px">
+  <span>Время на ответ</span>
+  <div style="display:flex;align-items:center;gap:10px">
+    <span class="pill" id="timerDisplay">01:00</span>
+    <button class="btn secondary" type="button" id="pauseBtn">Ⅱ Пауза</button>
+  </div>
+</div>
 <div class="progress"><div id="timerBar"></div></div>
 <div class="questionbox"><h2 id="questionText"></h2><img id="questionImage" class="question-image hidden" alt="Иллюстрация к вопросу"></div>
 <div class="answers" id="answers"></div>
@@ -175,8 +188,14 @@ const $=id=>document.getElementById(id);
 let questions=[],index=0,currentUser=null,timer=null,timeLeft=60,locked=false;
 let teams=[],stats=[];
 let editingQuestionId=null;
+let paused=false;
+let announcementTimer=null;
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-function show(which){['welcome','game','end'].forEach(id=>$(id).classList.toggle('hidden',id!==which))}
+function show(which){
+ ['welcome','turn','game','end'].forEach(id=>{
+  $(id).classList.toggle('hidden',id!==which);
+ });
+}
 function renderList(){
  $('questionList').innerHTML=questions.map((q,i)=>`
   <div class="qitem">
@@ -314,7 +333,12 @@ function start(){
  if(questions.length%2!==0){alert(`Сейчас в базе ${questions.length} вопросов. Для равного количества вопросов каждой команде нужно чётное число вопросов. Добавьте или удалите один вопрос.`);return}
  teams=[{name:n1},{name:n2}];
  stats=[{score:0,correct:0,wrong:0,timeout:0},{score:0,correct:0,wrong:0,timeout:0}];
- index=0;locked=false;show('game');renderScore();renderQuestion()
+ index=0;
+locked=false;
+paused=false;
+clearInterval(announcementTimer);
+renderScore();
+renderQuestion();
 }
 function stopTimer(){if(timer){clearInterval(timer);timer=null}}
 function updateTimer(){
@@ -323,29 +347,109 @@ function updateTimer(){
  $('timerBar').style.width=(timeLeft/60*100)+'%';
  $('timerBar').style.background=timeLeft<=10?'var(--red)':'linear-gradient(90deg,#42d6a0,var(--gold))'
 }
-function startTimer(){
- stopTimer();timeLeft=60;updateTimer();
+function startTimer(reset=true){
+ stopTimer();
+
+ if(reset)timeLeft=60;
+
+ updateTimer();
+
  timer=setInterval(()=>{
-   timeLeft--;updateTimer();
-   if(timeLeft<=0){stopTimer();handleTimeout()}
- },1000)
+   if(paused)return;
+
+   timeLeft--;
+   updateTimer();
+
+   if(timeLeft<=0){
+     stopTimer();
+     handleTimeout();
+   }
+ },1000);
+}
+function togglePause(){
+ if(locked)return;
+
+ paused=!paused;
+
+ if(paused){
+   stopTimer();
+   $('pauseBtn').textContent='▶ Продолжить';
+
+   $('answers').querySelectorAll('button').forEach(b=>{
+     b.disabled=true;
+   });
+
+   $('message').textContent='Игра на паузе';
+ }else{
+   $('pauseBtn').textContent='Ⅱ Пауза';
+
+   $('answers').querySelectorAll('button').forEach(b=>{
+     b.disabled=false;
+   });
+
+   $('message').textContent='';
+
+   startTimer(false);
+ }
 }
 function renderQuestion(){
- if(index>=questions.length){finish();return}
+ if(index>=questions.length){
+   finish();
+   return;
+ }
+
  locked=false;
- const q=questions[index],teamIndex=index%2,team=teams[teamIndex];
+ paused=false;
+
+ const q=questions[index];
+ const teamIndex=index%2;
+ const team=teams[teamIndex];
+
  $('progressText').textContent=`Вопрос ${index+1} из ${questions.length}`;
  $('prizeNow').textContent=`Ход: ${team.name}`;
  $('progressBar').style.width=(index/questions.length*100)+'%';
+
  $('questionNumber').textContent=`ВОПРОС ${index+1} ИЗ ${questions.length}`;
  $('currentTeam').textContent=team.name;
+
  $('questionText').textContent=q.question;
  $('questionImage').src=q.image||'';
  $('questionImage').classList.toggle('hidden',!q.image);
- $('answers').innerHTML=Object.entries(q.options).map(([k,v])=>`<button class="answer" data-answer="${k}"><b>${k}:</b>${escapeHtml(v)}</button>`).join('');
- $('answers').querySelectorAll('button').forEach(b=>b.onclick=()=>choose(b.dataset.answer));
+
+ $('answers').innerHTML=Object.entries(q.options).map(([k,v])=>
+   `<button class="answer" data-answer="${k}"><b>${k}:</b>${escapeHtml(v)}</button>`
+ ).join('');
+
+ $('answers').querySelectorAll('button').forEach(b=>{
+   b.onclick=()=>choose(b.dataset.answer);
+ });
+
  $('message').textContent='';
- renderScore();startTimer()
+ $('pauseBtn').textContent='Ⅱ Пауза';
+
+ // Показываем, чья очередь отвечать
+ $('turnTeamName').textContent=team.name;
+
+ show('turn');
+
+ let countdown=10;
+ $('turnCountdown').textContent=countdown;
+
+ clearInterval(announcementTimer);
+
+ announcementTimer=setInterval(()=>{
+   countdown--;
+   $('turnCountdown').textContent=countdown;
+
+   if(countdown<=0){
+     clearInterval(announcementTimer);
+     announcementTimer=null;
+
+     show('game');
+     renderScore();
+     startTimer();
+   }
+ },1000);
 }
 function nextQuestion(message){
  stopTimer();locked=true;$('message').textContent=message;
@@ -482,7 +586,14 @@ $('questionForm').onsubmit=async e=>{
 $('cancelEdit').onclick=cancelEditing;
 $('resetQuestions').onclick=()=>alert('Вопросы из облака не удаляются автоматически. Управляйте ими через список в редакторе.');
 $('startBtn').onclick=start;
-$('againBtn').onclick=()=>{stopTimer();show('welcome')};
+$('againBtn').onclick=()=>{
+ stopTimer();
+ clearInterval(announcementTimer);
+ announcementTimer=null;
+ paused=false;
+ show('welcome');
+};
+$('pauseBtn').onclick=togglePause;
 if(supabaseReady){supabaseClient.auth.getSession().then(async({data})=>{currentUser=data.session?.user||null;updateAdminUI();await loadQuestionsFromCloud()})}
 else{questions=structuredClone(defaults);updateAdminUI()}
 </script></body></html>
