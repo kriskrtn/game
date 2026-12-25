@@ -1,1 +1,1 @@
-# millionaire-game
+# game
