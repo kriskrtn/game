@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Кто хочет стать миллионером?</title>
+<title>Кто? Там? Тогда? ... уже поздно</title>
 <style>
 
 :root{--bg:#050b1b;--panel:#0d1832;--line:#263b68;--gold:#f4c968;--gold2:#ffe6a1;--cyan:#73d9f4;--text:#f7f8ff;--muted:#a9b7d4;--green:#42d6a0;--red:#ff7184}
@@ -46,33 +46,59 @@ label.field{display:block;color:#d9e3f7;font-size:13px}input[type=file]{font:inh
 .editor-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:13px}.question-list{margin-top:16px;display:grid;gap:8px}
 .qitem{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#122448;border:1px solid rgba(112,147,204,.13);padding:10px 12px;border-radius:10px;font-size:13px}.qitem button{background:transparent;color:#ff9da7;border:0;cursor:pointer;font-size:20px;padding:0 5px}
 .screen{padding:30px 12px;text-align:center}.screen .big{font-size:clamp(36px,6vw,62px);color:var(--gold);font-weight:950;margin:14px 0;text-shadow:0 0 30px #f4c96822}.hidden{display:none!important}
-.footer{text-align:center;color:#8398bd;font-size:12px;margin-top:24px;letter-spacing:.04em}
+.timer-low{color:var(--red)!important;border-color:var(--red)!important}.timer-track{height:8px;background:#1a2a4d;border-radius:20px;overflow:hidden;margin:12px 0 20px}.timer-track div{height:100%;width:100%;background:linear-gradient(90deg,#42d6a0,var(--gold));transition:width .25s linear}.statline{display:flex;justify-content:space-between;gap:12px;padding:8px 10px;border-bottom:1px solid rgba(112,147,204,.16);font-size:13px}.footer{text-align:center;color:#8398bd;font-size:12px;margin-top:24px;letter-spacing:.04em}
 @media(max-width:850px){.layout{grid-template-columns:1fr}.side{position:static;order:2}.ladder{display:grid;grid-template-columns:repeat(3,1fr)}.level{font-size:11px;padding:8px}}
 @media(max-width:560px){.wrap{padding:20px 12px 38px}.top{font-size:9px;letter-spacing:.12em}.hero{margin:34px 0 25px}.hero h1{font-size:clamp(26px,8vw,39px)}.main{padding:17px;border-radius:19px}.side{padding:18px;border-radius:19px}.statusrow{font-size:12px}.pill{padding:8px 10px}.questionbox{min-height:170px;padding:22px 13px}.answers{grid-template-columns:1fr;gap:9px}.answer{min-height:60px;padding:14px 15px}.formgrid{grid-template-columns:1fr}.field.full{grid-column:auto}.editor{padding:16px}.editor-actions .btn{flex:1}.ladder{grid-template-columns:repeat(2,1fr)}}
 
 </style>
 </head>
 <body><div class="wrap">
-<div class="top"><div class="logo">★ QUIZ SHOW</div><div>ТВОЯ ЛИЧНАЯ ИГРА</div></div>
-<header class="hero"><h1>КТО ХОЧЕТ СТАТЬ<span>МИЛЛИОНЕРОМ?</span></h1></header>
+<div class="top"><div class="logo">★ QUIZ SHOW</div><div>КОМАНДНАЯ ВИКТОРИНА</div></div>
+<header class="hero"><h1>БИТВА ДВУХ<span>КОМАНД</span></h1></header>
 <div class="layout">
 <main class="main">
-<div class="statusrow"><span id="progressText">Готова к игре?</span><span class="pill" id="prizeNow">1 000 000 ₽</span></div>
+<div class="statusrow"><span id="progressText">Готовы к игре?</span><span class="pill" id="prizeNow">Счёт команд</span></div>
 <div class="progress"><div id="progressBar"></div></div>
-<section id="welcome" class="screen"><div style="font-size:48px">🏆</div><h2>Добро пожаловать!</h2><p class="sub">Ответь правильно на все вопросы и забери главный приз.</p><button class="btn" id="startBtn">Начать игру</button></section>
+<section id="welcome" class="screen">
+<div style="font-size:48px">🏆</div>
+<h2>Добро пожаловать на командную игру!</h2>
+<p class="sub">Введите названия команд. Команды будут отвечать по очереди: по одному вопросу каждой.</p>
+<div class="formgrid" style="max-width:560px;margin:22px auto">
+<input class="field" id="team1Name" maxlength="40" placeholder="Название команды 1" value="Команда 1">
+<input class="field" id="team2Name" maxlength="40" placeholder="Название команды 2" value="Команда 2">
+</div>
+<p class="sub">На каждый вопрос даётся 60 секунд. За правильный ответ — 1 балл. Неправильный ответ или истечение времени не останавливают игру.</p>
+<button class="btn" id="startBtn">Начать игру</button>
+</section>
 <section id="game" class="hidden">
-<div class="questionbox"><div class="sub" id="questionNumber"></div><h2 id="questionText"></h2><img id="questionImage" class="question-image hidden" alt="Иллюстрация к вопросу"></div>
+<div class="statusrow"><span id="questionNumber">ВОПРОС 1</span><span class="pill" id="currentTeam">Ход команды</span></div>
+<div class="statusrow" style="margin-top:12px"><span>Время на ответ</span><span class="pill" id="timerDisplay">01:00</span></div>
+<div class="progress"><div id="timerBar"></div></div>
+<div class="questionbox"><h2 id="questionText"></h2><img id="questionImage" class="question-image hidden" alt="Иллюстрация к вопросу"></div>
 <div class="answers" id="answers"></div>
-<div class="controls"><button class="btn secondary" id="fiftyBtn">50 : 50</button><button class="btn secondary" id="quitBtn">Забрать деньги</button></div>
 <div class="message" id="message" aria-live="polite"></div>
 </section>
-<section id="end" class="screen hidden"><div style="font-size:52px" id="endIcon">🏆</div><h2 id="endTitle">Игра окончена</h2><div class="big" id="finalMoney">0 ₽</div><p class="sub" id="endMessage"></p><button class="btn" id="againBtn">Играть ещё раз</button></section>
+<section id="end" class="screen hidden">
+<div style="font-size:52px">🏆</div>
+<h2 id="endTitle">Игра окончена</h2>
+<div class="big" id="winnerName"></div>
+<p class="sub" id="endMessage"></p>
+<div id="finalStats" style="max-width:560px;margin:20px auto;text-align:left"></div>
+<button class="btn" id="againBtn">Новая игра</button>
+</section>
 <details class="editor" id="editor"><summary>✎ Редактор вопросов</summary><p>Войди под аккаунтом администратора, чтобы добавлять и удалять вопросы. Вопросы хранятся в Supabase.</p>
 <div class="formgrid" id="adminLogin" style="margin-bottom:14px"><input class="field" id="adminEmail" type="email" placeholder="Email администратора"><input class="field" id="adminPassword" type="password" placeholder="Пароль"><button class="btn" type="button" id="loginBtn">Войти</button><button class="btn secondary hidden" type="button" id="logoutBtn">Выйти</button><div class="sub field full" id="authStatus">Проверяем подключение…</div></div>
 <form id="questionForm" class="hidden"><div class="formgrid"><textarea class="field full" id="newQuestion" placeholder="Текст вопроса" rows="2" required></textarea><label class="field full">Картинка к вопросу (необязательно)<input id="questionImageFile" type="file" accept="image/*" style="display:block;width:100%;margin-top:9px;color:white"></label><span class="image-help">Изображение будет уменьшено и загружено в приватный Supabase Storage.</span><img id="imagePreview" class="image-preview" alt="Предпросмотр изображения"><input class="field" id="optA" placeholder="Вариант A" required><input class="field" id="optB" placeholder="Вариант B" required><input class="field" id="optC" placeholder="Вариант C" required><input class="field" id="optD" placeholder="Вариант D" required><select class="field full" id="correct"><option value="A">Правильный ответ: A</option><option value="B">Правильный ответ: B</option><option value="C">Правильный ответ: C</option><option value="D">Правильный ответ: D</option></select></div><div class="editor-actions"><button class="btn" type="submit">＋ Добавить вопрос</button><button class="btn secondary" type="button" id="resetQuestions">Вернуть примеры</button></div></form><div class="question-list" id="questionList"></div></details>
 </main>
-<aside class="side"><h3>Денежная лестница</h3><div class="ladder" id="ladder"></div><div class="side-note">Несгораемые суммы: 1 000 ₽ после 5-го вопроса и 32 000 ₽ после 10-го вопроса.</div></aside>
-</div><div class="footer">Твоя игра — твои вопросы. Удачи! ✨</div></div>
+<aside class="side">
+<h3>Счёт команд</h3>
+<div id="scoreboard">
+<div class="qitem"><span id="sideTeam1">Команда 1</span><b id="score1">0</b></div>
+<div class="qitem" style="margin-top:8px"><span id="sideTeam2">Команда 2</span><b id="score2">0</b></div>
+</div>
+<div class="side-note" id="gameStats">После каждого ответа обновляется статистика: правильные, неправильные ответы и пропуски по времени.</div>
+</aside>
+</div><div class="footer">Две команды, равное число вопросов и одна победа! ✨</div></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 // ВСТАВЬ СЮДА Project URL и Publishable key из Supabase → Project Settings → API Keys.
@@ -84,31 +110,159 @@ const supabaseClient = supabaseReady ? window.supabase.createClient(SUPABASE_URL
 
 const defaults=[
 {question:'Какая планета самая большая в Солнечной системе?',options:{A:'Земля',B:'Юпитер',C:'Марс',D:'Венера'},answer:'B'},
-{question:'Кто написал роман «Война и мир»?',options:{A:'Фёдор Достоевский',B:'Антон Чехов',C:'Иван Тургенев',D:'Лев Толстой'},answer:'D'},
-{question:'Сколько будет 12 × 8?',options:{A:'86',B:'92',C:'96',D:'108'},answer:'C'}
+{question:'Кто написал роман «Война и мир»?',options:{A:'Фёдор Достоевский',B:'Антон Чехов',C:'Иван Тургенев',D:'Лев Толстой'},answer:'D'}
 ];
-const prizes=[100,200,300,500,1000,2000,4000,8000,16000,32000,64000,125000,250000,500000,1000000];
 const $=id=>document.getElementById(id);
-let questions=[],index=0,earned=0,usedFifty=false,hidden=[],locked=false,currentUser=null;
-function fmt(n){return n.toLocaleString('ru-RU')+' ₽'}
+let questions=[],index=0,currentUser=null,timer=null,timeLeft=60,locked=false;
+let teams=[],stats=[];
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function show(which){['welcome','game','end'].forEach(id=>$(id).classList.toggle('hidden',id!==which))}
-function renderLadder(){ $('ladder').innerHTML=prizes.slice(0,Math.min(15,questions.length)).map((p,i)=>`<div class="level ${i===4||i===9?'safe':''} ${$('game').classList.contains('hidden')?'':i===index?'active':''}"><span>${i+1}</span><b>${p.toLocaleString('ru-RU')} ₽</b></div>`).join('') }
-function renderList(){ $('questionList').innerHTML=questions.map((q,i)=>`<div class="qitem"><span>${i+1}. ${escapeHtml(q.question)}</span>${currentUser?`<button type="button" aria-label="Удалить вопрос" data-del="${q.id}">×</button>`:''}</div>`).join('');$('questionList').querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{if(!confirm('Удалить этот вопрос?'))return;const {error}=await supabaseClient.from('questions').delete().eq('id',b.dataset.del);if(error){alert('Не удалось удалить вопрос: '+error.message);return}await loadQuestionsFromCloud()}) }
-function updateAdminUI(){ $('questionForm').classList.toggle('hidden',!currentUser);$('logoutBtn').classList.toggle('hidden',!currentUser);$('loginBtn').classList.toggle('hidden',!!currentUser);$('adminEmail').classList.toggle('hidden',!!currentUser);$('adminPassword').classList.toggle('hidden',!!currentUser);$('authStatus').textContent=!supabaseReady?'Сначала укажи Project URL и Publishable key в начале скрипта.':currentUser?`Вход выполнен: ${currentUser.email}`:'Войди под аккаунтом администратора.';renderList() }
-async function signedImage(path){if(!path)return '';const {data,error}=await supabaseClient.functions.invoke('sign-question-image',{body:{path}});if(error||!data?.signedUrl){console.warn('Не удалось получить ссылку на изображение',error);return ''}return data.signedUrl}
-async function loadQuestionsFromCloud(){if(!supabaseReady){questions=structuredClone(defaults);renderList();renderLadder();return}const {data,error}=await supabaseClient.from('questions').select('id,question,answers,correct_answer,image_path,prize_level').order('created_at',{ascending:true});if(error){$('authStatus').textContent='Ошибка загрузки вопросов: '+error.message;questions=structuredClone(defaults)}else{questions=await Promise.all((data||[]).map(async row=>({id:row.id,question:row.question,options:row.answers,answer:['A','B','C','D'][Number(row.correct_answer)-1],image:row.image_path?await signedImage(row.image_path):''})));if(!questions.length)questions=structuredClone(defaults)}renderList();renderLadder()}
-async function start(){if(!questions.length){alert('Нет вопросов для игры.');return}index=0;earned=0;usedFifty=false;hidden=[];locked=false;show('game');$('message').textContent='Выбирай правильный ответ!';renderQuestion()}
-function renderQuestion(){if(index>=questions.length){finish('won','Ты прошла все вопросы!');return}locked=false;hidden=[];const q=questions[index];$('questionImage').src=q.image||'';$('questionImage').classList.toggle('hidden',!q.image);$('progressText').textContent=`Вопрос ${index+1} из ${questions.length}`;$('prizeNow').textContent=fmt(prizes[Math.min(index,14)]);$('progressBar').style.width=(index/questions.length*100)+'%';$('questionNumber').textContent=`ВОПРОС ${index+1}`;$('questionText').textContent=q.question;$('answers').innerHTML=Object.entries(q.options).map(([k,v])=>`<button class="answer" data-answer="${k}"><b>${k}:</b>${escapeHtml(v)}</button>`).join('');$('answers').querySelectorAll('button').forEach(b=>b.onclick=()=>choose(b.dataset.answer));$('fiftyBtn').disabled=usedFifty;$('message').textContent='';renderLadder()}
-function choose(key){if(locked||hidden.includes(key))return;locked=true;const q=questions[index];const buttons=[...$('answers').querySelectorAll('button')];buttons.forEach(b=>{b.disabled=true;if(b.dataset.answer===q.answer)b.classList.add('correct');if(b.dataset.answer===key&&key!==q.answer)b.classList.add('wrong')});if(key===q.answer){earned=prizes[Math.min(index,14)];$('message').textContent='Верно! Отличный ответ!';setTimeout(()=>{index++;if(index>=questions.length)finish('won','Поздравляем! Все ответы правильные!');else renderQuestion()},850)}else{const safe=index>=10?32000:index>=5?1000:0;earned=safe;setTimeout(()=>finish('lost',`Правильный ответ: ${q.answer} — ${q.options[q.answer]}`),1000)}}
-function fifty(){if(usedFifty||locked)return;usedFifty=true;const q=questions[index];const wrong=Object.keys(q.options).filter(k=>k!==q.answer);hidden=wrong.sort(()=>Math.random()-.5).slice(0,2);$('answers').querySelectorAll('button').forEach(b=>{if(hidden.includes(b.dataset.answer))b.disabled=true});$('fiftyBtn').disabled=true;$('message').textContent='Подсказка 50:50 использована.'}
-function finish(type,msg){locked=true;show('end');$('progressText').textContent='Игра завершена';$('progressBar').style.width=type==='won'?'100%':(index/questions.length*100)+'%';$('endIcon').textContent=type==='won'?'🏆':'🎉';$('endTitle').textContent=type==='won'?'Ты миллионер!':type==='quit'?'Ты забрала выигрыш!':'Игра окончена';$('finalMoney').textContent=fmt(earned);$('endMessage').textContent=msg;renderLadder()}
-$('startBtn').onclick=start;$('againBtn').onclick=start;$('fiftyBtn').onclick=fifty;$('quitBtn').onclick=()=>finish('quit','Ты решила остановиться и забрать текущий выигрыш.');
-async function prepareImage(file){if(!file)return null;if(!file.type.startsWith('image/'))throw new Error('Можно загружать только изображения.');const data=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=()=>reject(new Error('Не удалось прочитать файл.'));reader.readAsDataURL(file)});const img=await new Promise((resolve,reject)=>{const el=new Image();el.onload=()=>resolve(el);el.onerror=()=>reject(new Error('Не удалось открыть изображение.'));el.src=data});const max=1200,scale=Math.min(1,max/Math.max(img.width,img.height)),canvas=document.createElement('canvas');canvas.width=Math.round(img.width*scale);canvas.height=Math.round(img.height*scale);canvas.getContext('2d').drawImage(img,0,0,canvas.width,canvas.height);return await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',.78))}
-$('questionImageFile').onchange=async e=>{const file=e.target.files[0];if(!file){$('imagePreview').style.display='none';return}try{const blob=await prepareImage(file);$('imagePreview').src=URL.createObjectURL(blob);$('imagePreview').style.display='block'}catch(err){alert(err.message);e.target.value=''}};
-$('loginBtn').onclick=async()=>{if(!supabaseReady){alert('Сначала укажи Project URL и Publishable key в начале скрипта.');return}const {data,error}=await supabaseClient.auth.signInWithPassword({email:$('adminEmail').value.trim(),password:$('adminPassword').value});if(error){alert('Не удалось войти: '+error.message);return}currentUser=data.user;updateAdminUI();await loadQuestionsFromCloud()};
+function renderList(){
+ $('questionList').innerHTML=questions.map((q,i)=>`<div class="qitem"><span>${i+1}. ${escapeHtml(q.question)}</span>${currentUser?`<button type="button" aria-label="Удалить вопрос" data-del="${q.id}">×</button>`:''}</div>`).join('');
+ $('questionList').querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{if(!confirm('Удалить этот вопрос?'))return;const {error}=await supabaseClient.from('questions').delete().eq('id',b.dataset.del);if(error){alert('Не удалось удалить вопрос: '+error.message);return}await loadQuestionsFromCloud()})
+}
+function updateAdminUI(){
+ $('questionForm').classList.toggle('hidden',!currentUser);
+ $('logoutBtn').classList.toggle('hidden',!currentUser);
+ $('loginBtn').classList.toggle('hidden',!!currentUser);
+ $('adminEmail').classList.toggle('hidden',!!currentUser);
+ $('adminPassword').classList.toggle('hidden',!!currentUser);
+ $('authStatus').textContent=!supabaseReady?'Сначала укажи Project URL и Publishable key в начале скрипта.':currentUser?`Вход выполнен: ${currentUser.email}`:'Войди под аккаунтом администратора.';
+ renderList()
+}
+async function signedImage(path){
+ if(!path)return '';
+ const {data,error}=await supabaseClient.functions.invoke('sign-question-image',{body:{path}});
+ if(error||!data?.signedUrl){console.warn('Не удалось получить ссылку на изображение',error);return ''}
+ return data.signedUrl
+}
+async function loadQuestionsFromCloud(){
+ if(!supabaseReady){questions=structuredClone(defaults);renderList();return}
+ const {data,error}=await supabaseClient.from('questions').select('id,question,answers,correct_answer,image_path,prize_level').order('created_at',{ascending:true});
+ if(error){$('authStatus').textContent='Ошибка загрузки вопросов: '+error.message;questions=[]}
+ else{questions=await Promise.all((data||[]).map(async row=>({id:row.id,question:row.question,options:row.answers,answer:['A','B','C','D'][Number(row.correct_answer)-1],image:row.image_path?await signedImage(row.image_path):''})))}
+ renderList()
+}
+function renderScore(){
+ $('sideTeam1').textContent=teams[0]?.name||'Команда 1';
+ $('sideTeam2').textContent=teams[1]?.name||'Команда 2';
+ $('score1').textContent=stats[0]?.score||0;
+ $('score2').textContent=stats[1]?.score||0;
+ $('gameStats').innerHTML=teams.map((t,i)=>`<div class="statline"><b>${escapeHtml(t.name)}</b><span>Верно: ${stats[i].correct} · Ошибки: ${stats[i].wrong} · Время: ${stats[i].timeout}</span></div>`).join('');
+}
+function start(){
+ const n1=$('team1Name').value.trim()||'Команда 1',n2=$('team2Name').value.trim()||'Команда 2';
+ if(!questions.length){alert('Сначала добавьте вопросы в редакторе.');return}
+ if(questions.length%2!==0){alert(`Сейчас в базе ${questions.length} вопросов. Для равного количества вопросов каждой команде нужно чётное число вопросов. Добавьте или удалите один вопрос.`);return}
+ teams=[{name:n1},{name:n2}];
+ stats=[{score:0,correct:0,wrong:0,timeout:0},{score:0,correct:0,wrong:0,timeout:0}];
+ index=0;locked=false;show('game');renderScore();renderQuestion()
+}
+function stopTimer(){if(timer){clearInterval(timer);timer=null}}
+function updateTimer(){
+ $('timerDisplay').textContent=`${String(Math.floor(timeLeft/60)).padStart(2,'0')}:${String(timeLeft%60).padStart(2,'0')}`;
+ $('timerDisplay').classList.toggle('timer-low',timeLeft<=10);
+ $('timerBar').style.width=(timeLeft/60*100)+'%';
+ $('timerBar').style.background=timeLeft<=10?'var(--red)':'linear-gradient(90deg,#42d6a0,var(--gold))'
+}
+function startTimer(){
+ stopTimer();timeLeft=60;updateTimer();
+ timer=setInterval(()=>{
+   timeLeft--;updateTimer();
+   if(timeLeft<=0){stopTimer();handleTimeout()}
+ },1000)
+}
+function renderQuestion(){
+ if(index>=questions.length){finish();return}
+ locked=false;
+ const q=questions[index],teamIndex=index%2,team=teams[teamIndex];
+ $('progressText').textContent=`Вопрос ${index+1} из ${questions.length}`;
+ $('prizeNow').textContent=`Ход: ${team.name}`;
+ $('progressBar').style.width=(index/questions.length*100)+'%';
+ $('questionNumber').textContent=`ВОПРОС ${index+1} ИЗ ${questions.length}`;
+ $('currentTeam').textContent=team.name;
+ $('questionText').textContent=q.question;
+ $('questionImage').src=q.image||'';
+ $('questionImage').classList.toggle('hidden',!q.image);
+ $('answers').innerHTML=Object.entries(q.options).map(([k,v])=>`<button class="answer" data-answer="${k}"><b>${k}:</b>${escapeHtml(v)}</button>`).join('');
+ $('answers').querySelectorAll('button').forEach(b=>b.onclick=()=>choose(b.dataset.answer));
+ $('message').textContent='';
+ renderScore();startTimer()
+}
+function nextQuestion(message){
+ stopTimer();locked=true;$('message').textContent=message;
+ setTimeout(()=>{index++;renderQuestion()},1100)
+}
+function choose(key){
+ if(locked)return;
+ locked=true;stopTimer();
+ const q=questions[index],teamIndex=index%2,correct=key===q.answer;
+ const buttons=[...$('answers').querySelectorAll('button')];
+ buttons.forEach(b=>{
+   b.disabled=true;
+   if(b.dataset.answer===q.answer)b.classList.add('correct');
+   if(b.dataset.answer===key&&!correct)b.classList.add('wrong')
+ });
+ if(correct){stats[teamIndex].score++;stats[teamIndex].correct++;renderScore();nextQuestion(`Верно! ${teams[teamIndex].name} получает 1 балл.`)}
+ else{stats[teamIndex].wrong++;renderScore();nextQuestion(`Неверно. Правильный ответ: ${q.answer} — ${q.options[q.answer]}. Игра продолжается!`)}
+}
+function handleTimeout(){
+ if(locked)return;
+ locked=true;const teamIndex=index%2,q=questions[index];
+ stats[teamIndex].timeout++;renderScore();
+ $('answers').querySelectorAll('button').forEach(b=>{b.disabled=true;if(b.dataset.answer===q.answer)b.classList.add('correct')});
+ $('message').textContent=`Время вышло! Правильный ответ: ${q.answer} — ${q.options[q.answer]}. Игра продолжается!`;
+ setTimeout(()=>{index++;renderQuestion()},1400)
+}
+function finish(){
+ stopTimer();locked=true;show('end');
+ $('progressText').textContent='Игра завершена';
+ $('progressBar').style.width='100%';
+ const a=stats[0].score,b=stats[1].score;
+ if(a>b){$('endTitle').textContent='Победила команда';$('winnerName').textContent=teams[0].name}
+ else if(b>a){$('endTitle').textContent='Победила команда';$('winnerName').textContent=teams[1].name}
+ else{$('endTitle').textContent='Ничья!';$('winnerName').textContent='Обе команды набрали одинаковое количество баллов'}
+ $('endMessage').textContent=`Итоговый счёт: ${teams[0].name} — ${a} : ${b} — ${teams[1].name}.`;
+ $('finalStats').innerHTML=teams.map((t,i)=>`<div class="statline"><b>${escapeHtml(t.name)}</b><span>${stats[i].score} баллов · верно: ${stats[i].correct} · ошибки: ${stats[i].wrong} · время вышло: ${stats[i].timeout}</span></div>`).join('');
+}
+async function prepareImage(file){
+ if(!file)return null;if(!file.type.startsWith('image/'))throw new Error('Можно загружать только изображения.');
+ const data=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=()=>reject(new Error('Не удалось прочитать файл.'));reader.readAsDataURL(file)});
+ const img=await new Promise((resolve,reject)=>{const el=new Image();el.onload=()=>resolve(el);el.onerror=()=>reject(new Error('Не удалось открыть изображение.'));el.src=data});
+ const max=1200,scale=Math.min(1,max/Math.max(img.width,img.height)),canvas=document.createElement('canvas');
+ canvas.width=Math.round(img.width*scale);canvas.height=Math.round(img.height*scale);canvas.getContext('2d').drawImage(img,0,0,canvas.width,canvas.height);
+ return await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',.78))
+}
+$('questionImageFile').onchange=async e=>{
+ const file=e.target.files[0];if(!file){$('imagePreview').style.display='none';return}
+ try{const blob=await prepareImage(file);$('imagePreview').src=URL.createObjectURL(blob);$('imagePreview').style.display='block'}
+ catch(err){alert(err.message);e.target.value=''}
+};
+$('loginBtn').onclick=async()=>{
+ if(!supabaseReady){alert('Сначала укажи Project URL и Publishable key в начале скрипта.');return}
+ const {data,error}=await supabaseClient.auth.signInWithPassword({email:$('adminEmail').value.trim(),password:$('adminPassword').value});
+ if(error){alert('Не удалось войти: '+error.message);return}
+ currentUser=data.user;updateAdminUI();await loadQuestionsFromCloud()
+};
 $('logoutBtn').onclick=async()=>{await supabaseClient.auth.signOut();currentUser=null;updateAdminUI()};
-$('questionForm').onsubmit=async e=>{e.preventDefault();if(!currentUser){alert('Сначала войди как администратор.');return}const q=$('newQuestion').value.trim(),answers={A:$('optA').value.trim(),B:$('optB').value.trim(),C:$('optC').value.trim(),D:$('optD').value.trim()};if(!q||Object.values(answers).some(x=>!x))return;const submit=e.target.querySelector('button[type="submit"]');submit.disabled=true;let imagePath=null;try{const blob=await prepareImage($('questionImageFile').files[0]);if(blob){imagePath=`questions/${currentUser.id}/${crypto.randomUUID()}.jpg`;const {error:uploadError}=await supabaseClient.storage.from(STORAGE_BUCKET).upload(imagePath,blob,{contentType:'image/jpeg',upsert:false});if(uploadError)throw uploadError}const payload={question:q,answers,correct_answer:['A','B','C','D'].indexOf($('correct').value)+1,image_path:imagePath,prize_level:questions.length+1};const {error}=await supabaseClient.from('questions').insert(payload);if(error){if(imagePath)await supabaseClient.storage.from(STORAGE_BUCKET).remove([imagePath]);throw error}e.target.reset();$('imagePreview').removeAttribute('src');$('imagePreview').style.display='none';$('correct').value='A';await loadQuestionsFromCloud()}catch(err){alert('Не удалось добавить вопрос: '+(err.message||String(err)))}finally{submit.disabled=false}};
-$('resetQuestions').onclick=()=>alert('Примеры больше не записываются в облачную базу автоматически. Добавляй свои вопросы через редактор.');
-if(supabaseReady){supabaseClient.auth.getSession().then(async({data})=>{currentUser=data.session?.user||null;updateAdminUI();await loadQuestionsFromCloud()})}else{questions=structuredClone(defaults);updateAdminUI();renderLadder()}
+$('questionForm').onsubmit=async e=>{
+ e.preventDefault();if(!currentUser){alert('Сначала войди как администратор.');return}
+ const q=$('newQuestion').value.trim(),answers={A:$('optA').value.trim(),B:$('optB').value.trim(),C:$('optC').value.trim(),D:$('optD').value.trim()};
+ if(!q||Object.values(answers).some(x=>!x))return;
+ const submit=e.target.querySelector('button[type="submit"]');submit.disabled=true;let imagePath=null;
+ try{
+   const blob=await prepareImage($('questionImageFile').files[0]);
+   if(blob){imagePath=`questions/${currentUser.id}/${crypto.randomUUID()}.jpg`;const {error:uploadError}=await supabaseClient.storage.from(STORAGE_BUCKET).upload(imagePath,blob,{contentType:'image/jpeg',upsert:false});if(uploadError)throw uploadError}
+   const payload={question:q,answers,correct_answer:['A','B','C','D'].indexOf($('correct').value)+1,image_path:imagePath,prize_level:questions.length+1};
+   const {error}=await supabaseClient.from('questions').insert(payload);
+   if(error){if(imagePath)await supabaseClient.storage.from(STORAGE_BUCKET).remove([imagePath]);throw error}
+   e.target.reset();$('imagePreview').removeAttribute('src');$('imagePreview').style.display='none';$('correct').value='A';await loadQuestionsFromCloud()
+ }catch(err){alert('Не удалось добавить вопрос: '+(err.message||String(err)))}
+ finally{submit.disabled=false}
+};
+$('resetQuestions').onclick=()=>alert('Вопросы из облака не удаляются автоматически. Управляйте ими через список в редакторе.');
+$('startBtn').onclick=start;
+$('againBtn').onclick=()=>{stopTimer();show('welcome')};
+if(supabaseReady){supabaseClient.auth.getSession().then(async({data})=>{currentUser=data.session?.user||null;updateAdminUI();await loadQuestionsFromCloud()})}
+else{questions=structuredClone(defaults);updateAdminUI()}
 </script></body></html>
