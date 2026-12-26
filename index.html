@@ -81,7 +81,7 @@ label.field{display:block;color:#d9e3f7;font-size:13px}input[type=file]{font:inh
   <div style="font-size:52px">🎤</div>
   <p class="sub">СЕЙЧАС ОТВЕЧАЕТ</p>
   <div class="big" id="turnTeamName"></div>
-  <p class="sub">Приготовьтесь! Вопрос появится через 3 секунды.</p>
+  <p class="sub">Приготовьтесь! Вопрос появится через 10 секунд.</p>
   <div class="pill" id="turnCountdown">10</div>
 </section>
 <section id="game" class="hidden">
@@ -172,6 +172,9 @@ label.field{display:block;color:#d9e3f7;font-size:13px}input[type=file]{font:inh
 </div>
 </div><div class="footer">Две команды, равное число вопросов и одна победа! ✨</div></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<audio id="questionSound" src="sounds/lets-see-q1-extra-large.mp3" preload="auto"></audio>
+<audio id="correctSound" src="sounds/khsm_q1-5-correct-o.mp3" preload="auto"></audio>
+<audio id="wrongSound" src="sounds/khsm_q1-5-wrong.mp3" preload="auto"></audio>
 <script>
 // ВСТАВЬ СЮДА Project URL и Publishable key из Supabase → Project Settings → API Keys.
 const SUPABASE_URL = 'https://vzivdmwqxfhixuafmfcv.supabase.co';
@@ -185,6 +188,11 @@ const defaults=[
 {question:'Кто написал роман «Война и мир»?',options:{A:'Фёдор Достоевский',B:'Антон Чехов',C:'Иван Тургенев',D:'Лев Толстой'},answer:'D'}
 ];
 const $=id=>document.getElementById(id);
+function playSound(id){
+ const sound=$(id);
+ sound.currentTime=0;
+ sound.play().catch(err=>console.log('Ошибка воспроизведения:',err));
+}
 let questions=[],index=0,currentUser=null,timer=null,timeLeft=60,locked=false;
 let teams=[],stats=[];
 let editingQuestionId=null;
@@ -447,6 +455,7 @@ function renderQuestion(){
 
      show('game');
      renderScore();
+     playSound('questionSound');
      startTimer();
    }
  },1000);
@@ -465,8 +474,18 @@ function choose(key){
    if(b.dataset.answer===q.answer)b.classList.add('correct');
    if(b.dataset.answer===key&&!correct)b.classList.add('wrong')
  });
- if(correct){stats[teamIndex].score++;stats[teamIndex].correct++;renderScore();nextQuestion(`Верно! ${teams[teamIndex].name} получает 1 балл.`)}
- else{stats[teamIndex].wrong++;renderScore();nextQuestion(`Неверно. Правильный ответ: ${q.answer} — ${q.options[q.answer]}. Игра продолжается!`)}
+if(correct){
+ stats[teamIndex].score++;
+ stats[teamIndex].correct++;
+ renderScore();
+ playSound('correctSound');
+ nextQuestion(`Верно! ${teams[teamIndex].name} получает 1 балл.`);
+} else{
+ stats[teamIndex].wrong++;
+ renderScore();
+ playSound('wrongSound');
+ nextQuestion(`Неверно. Правильный ответ: ${q.answer} — ${q.options[q.answer]}. Игра продолжается!`);
+}
 }
 function handleTimeout(){
  if(locked)return;
