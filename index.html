@@ -245,6 +245,7 @@ function renderList(){
  });
 }
 function startEditing(id){
+ selectedRevealImageBlob=null;
  const q=questions.find(item=>item.id===id);
  if(!q)return;
 
@@ -271,6 +272,7 @@ function startEditing(id){
 }
 
 function cancelEditing(){
+ selectedRevealImageBlob=null;
  editingQuestionId=null;
  $('questionForm').reset();
  $('imagePreview').removeAttribute('src');
@@ -535,6 +537,7 @@ function finish(){
  $('endMessage').textContent=`Итоговый счёт: ${teams[0].name} — ${a} : ${b} — ${teams[1].name}.`;
  $('finalStats').innerHTML=teams.map((t,i)=>`<div class="statline"><b>${escapeHtml(t.name)}</b><span>${stats[i].score} баллов · верно: ${stats[i].correct} · ошибки: ${stats[i].wrong} · время вышло: ${stats[i].timeout}</span></div>`).join('');
 }
+let selectedRevealImageBlob=null;
 async function prepareImage(file){
  if(!file)return null;if(!file.type.startsWith('image/'))throw new Error('Можно загружать только изображения.');
  const data=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=()=>reject(new Error('Не удалось прочитать файл.'));reader.readAsDataURL(file)});
@@ -549,9 +552,16 @@ $('questionImageFile').onchange=async e=>{
  catch(err){alert(err.message);e.target.value=''}
 };
 $('revealImageFile').onchange=async e=>{
- const file=e.target.files[0];if(!file){$('revealImagePreview').style.display='none';return}
- try{const blob=await prepareImage(file);$('revealImagePreview').src=URL.createObjectURL(blob);$('revealImagePreview').style.display='block'}
- catch(err){alert(err.message);e.target.value=''}
+ const file=e.target.files?.[0];
+ selectedRevealImageBlob=null;
+ if(!file){$('revealImagePreview').style.display='none';return}
+ try{
+  const blob=await prepareImage(file);
+  if(!blob)throw new Error('Не удалось подготовить второе изображение.');
+  selectedRevealImageBlob=blob;
+  $('revealImagePreview').src=URL.createObjectURL(blob);
+  $('revealImagePreview').style.display='block';
+ }catch(err){alert('Не удалось подготовить второе изображение: '+err.message);e.target.value='';selectedRevealImageBlob=null}
 };
 $('loginBtn').onclick=async()=>{
  if(!supabaseReady){alert('Сначала укажи Project URL и Publishable key в начале скрипта.');return}
@@ -599,13 +609,18 @@ $('questionForm').onsubmit=async e=>{
    imagePath=newImagePath;
   }
 
-  const revealBlob=await prepareImage($('revealImageFile').files[0]);
+  // Use the blob cached by the file-input change handler. This avoids losing
+  // the selected second image between preview and form submission.
+  const revealFile=$('revealImageFile').files?.[0]||null;
+  const revealBlob=selectedRevealImageBlob || (revealFile ? await prepareImage(revealFile) : null);
   if(revealBlob){
    newRevealImagePath=`questions/${currentUser.id}/${crypto.randomUUID()}-reveal.jpg`;
-   const {error:revealUploadError}=await supabaseClient.storage.from(STORAGE_BUCKET)
+   const {data:revealUploadData,error:revealUploadError}=await supabaseClient.storage
+    .from(STORAGE_BUCKET)
     .upload(newRevealImagePath,revealBlob,{contentType:'image/jpeg',upsert:false});
-   if(revealUploadError)throw revealUploadError;
-   revealImagePath=newRevealImagePath;
+   if(revealUploadError)throw new Error('Ошибка загрузки второго фото в Storage: '+revealUploadError.message);
+   if(!revealUploadData?.path)throw new Error('Supabase не подтвердил загрузку второго фото.');
+   revealImagePath=revealUploadData.path;
   }
 
   const payload={
