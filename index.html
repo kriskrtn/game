@@ -258,6 +258,10 @@ function startEditing(id){
  $('correct').value=q.answer;
 
  $('questionImageFile').value='';
+ $('revealImageFile').value='';
+ $('revealImagePreview').style.display=q.revealImage?'block':'none';
+ if(q.revealImage)$('revealImagePreview').src=q.revealImage;
+ else $('revealImagePreview').removeAttribute('src');
  $('imagePreview').style.display=q.image?'block':'none';
  if(q.image)$('imagePreview').src=q.image;
 
@@ -271,6 +275,8 @@ function cancelEditing(){
  $('questionForm').reset();
  $('imagePreview').removeAttribute('src');
  $('imagePreview').style.display='none';
+ $('revealImagePreview').removeAttribute('src');
+ $('revealImagePreview').style.display='none';
  $('saveQuestionBtn').textContent='＋ Добавить вопрос';
  $('cancelEdit').classList.add('hidden');
 }
@@ -330,6 +336,8 @@ else{
   answer:['A','B','C','D'][Number(row.correct_answer)-1],
   image:row.image_path?await signedImage(row.image_path):'',
   imagePath:row.image_path,
+  revealImage:row.reveal_image_path?await signedImage(row.reveal_image_path):'',
+  revealImagePath:row.reveal_image_path,
   prizeLevel:row.prize_level
  })));
 } renderList()
@@ -429,6 +437,8 @@ function renderQuestion(){
  $('questionText').textContent=q.question;
  $('questionImage').src=q.image||'';
  $('questionImage').classList.toggle('hidden',!q.image);
+ $('answerReveal').classList.add('hidden');
+ $('revealImage').removeAttribute('src');
 
  $('answers').innerHTML=Object.entries(q.options).map(([k,v])=>
    `<button class="answer" data-answer="${k}"><b>${k}:</b>${escapeHtml(v)}</button>`
@@ -466,9 +476,21 @@ function renderQuestion(){
    }
  },1000);
 }
-function nextQuestion(message){
+function showAnswerReveal(q){
+ const box=$('answerReveal'),img=$('revealImage');
+ if(q?.revealImage){
+  img.src=q.revealImage;
+  box.classList.remove('hidden');
+  return true;
+ }
+ box.classList.add('hidden');
+ img.removeAttribute('src');
+ return false;
+}
+function nextQuestion(message,q){
  stopTimer();locked=true;$('message').textContent=message;
- setTimeout(()=>{index++;renderQuestion()},1100)
+ const hasReveal=showAnswerReveal(q);
+ setTimeout(()=>{index++;renderQuestion()},hasReveal?5000:1100)
 }
 function choose(key){
  if(locked)return;
@@ -485,12 +507,12 @@ if(correct){
  stats[teamIndex].correct++;
  renderScore();
  playSound('correctSound');
- nextQuestion(`Верно! ${teams[teamIndex].name} получает 1 балл.`);
+ nextQuestion(`Верно! ${teams[teamIndex].name} получает 1 балл.`,q);
 } else{
  stats[teamIndex].wrong++;
  renderScore();
  playSound('wrongSound');
- nextQuestion(`Неверно. Правильный ответ: ${q.answer} — ${q.options[q.answer]}. Игра продолжается!`);
+ nextQuestion(`Неверно. Правильный ответ: ${q.answer} — ${q.options[q.answer]}. Игра продолжается!`,q);
 }
 }
 function handleTimeout(){
@@ -499,7 +521,8 @@ function handleTimeout(){
  stats[teamIndex].timeout++;renderScore();
  $('answers').querySelectorAll('button').forEach(b=>{b.disabled=true;if(b.dataset.answer===q.answer)b.classList.add('correct')});
  $('message').textContent=`Время вышло! Правильный ответ: ${q.answer} — ${q.options[q.answer]}. Игра продолжается!`;
- setTimeout(()=>{index++;renderQuestion()},1400)
+ const hasReveal=showAnswerReveal(q);
+ setTimeout(()=>{index++;renderQuestion()},hasReveal?5000:1400)
 }
 function finish(){
  stopTimer();locked=true;show('end');
@@ -523,6 +546,11 @@ async function prepareImage(file){
 $('questionImageFile').onchange=async e=>{
  const file=e.target.files[0];if(!file){$('imagePreview').style.display='none';return}
  try{const blob=await prepareImage(file);$('imagePreview').src=URL.createObjectURL(blob);$('imagePreview').style.display='block'}
+ catch(err){alert(err.message);e.target.value=''}
+};
+$('revealImageFile').onchange=async e=>{
+ const file=e.target.files[0];if(!file){$('revealImagePreview').style.display='none';return}
+ try{const blob=await prepareImage(file);$('revealImagePreview').src=URL.createObjectURL(blob);$('revealImagePreview').style.display='block'}
  catch(err){alert(err.message);e.target.value=''}
 };
 $('loginBtn').onclick=async()=>{
@@ -549,6 +577,7 @@ $('questionForm').onsubmit=async e=>{
  const submit=$('saveQuestionBtn');
  submit.disabled=true;
  let newImagePath=null;
+ let newRevealImagePath=null;
 
  try{
   const existing=editingQuestionId
@@ -556,6 +585,7 @@ $('questionForm').onsubmit=async e=>{
    :null;
 
   let imagePath=existing?.imagePath||null;
+  let revealImagePath=existing?.revealImagePath||null;
   const blob=await prepareImage($('questionImageFile').files[0]);
 
   if(blob){
@@ -569,11 +599,21 @@ $('questionForm').onsubmit=async e=>{
    imagePath=newImagePath;
   }
 
+  const revealBlob=await prepareImage($('revealImageFile').files[0]);
+  if(revealBlob){
+   newRevealImagePath=`questions/${currentUser.id}/${crypto.randomUUID()}-reveal.jpg`;
+   const {error:revealUploadError}=await supabaseClient.storage.from(STORAGE_BUCKET)
+    .upload(newRevealImagePath,revealBlob,{contentType:'image/jpeg',upsert:false});
+   if(revealUploadError)throw revealUploadError;
+   revealImagePath=newRevealImagePath;
+  }
+
   const payload={
    question:q,
    answers,
    correct_answer:['A','B','C','D'].indexOf($('correct').value)+1,
    image_path:imagePath,
+   reveal_image_path:revealImagePath,
    prize_level:existing?.prizeLevel||questions.length+1
   };
 
@@ -595,6 +635,9 @@ $('questionForm').onsubmit=async e=>{
   if(newImagePath&&existing?.imagePath){
    await supabaseClient.storage.from(STORAGE_BUCKET).remove([existing.imagePath]);
   }
+  if(newRevealImagePath&&existing?.revealImagePath){
+   await supabaseClient.storage.from(STORAGE_BUCKET).remove([existing.revealImagePath]);
+  }
 
   cancelEditing();
   await loadQuestionsFromCloud();
@@ -602,6 +645,9 @@ $('questionForm').onsubmit=async e=>{
  }catch(err){
   if(newImagePath){
    await supabaseClient.storage.from(STORAGE_BUCKET).remove([newImagePath]);
+  }
+  if(newRevealImagePath){
+   await supabaseClient.storage.from(STORAGE_BUCKET).remove([newRevealImagePath]);
   }
   alert('Не удалось сохранить вопрос: '+(err.message||String(err)));
  }finally{
