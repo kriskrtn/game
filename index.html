@@ -23,7 +23,7 @@ body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.16;ba
 .progress{height:7px;background:#1a2a4d;border-radius:20px;overflow:hidden;margin:19px 0 28px}.progress div{height:100%;width:0;background:linear-gradient(90deg,#63d6f1,var(--gold));border-radius:20px;box-shadow:0 0 15px #73d9f477;transition:width .35s ease}
 .questionbox{min-height:205px;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:30px 18px;margin:0 0 18px;border:1px solid rgba(115,217,244,.18);border-radius:19px;background:radial-gradient(ellipse at 50% 0%,rgba(53,106,177,.2),transparent 72%),rgba(4,13,31,.38)}
 .questionbox h2{max-width:760px;font-size:clamp(21px,3vw,31px);line-height:1.35;margin:10px 0 0;font-weight:760}
-.question-image{display:block;max-width:min(100%,620px);max-height:360px;object-fit:contain;margin:22px auto 0;border-radius:15px;border:1px solid rgba(170,197,238,.32);box-shadow:0 14px 36px #0007}
+.question-image{display:block;max-width:min(100%,620px);max-height:360px;object-fit:contain;margin:22px auto 0;border-radius:15px;border:1px solid rgba(170,197,238,.32);box-shadow:0 14px 36px #0007}.reveal-box{margin:18px auto 0;padding:15px;border:1px solid rgba(244,201,104,.35);border-radius:15px;background:rgba(244,201,104,.06);max-width:680px}.reveal-box h3{margin:0 0 10px;color:var(--gold2);font-size:16px}.reveal-image{display:block;max-width:100%;max-height:390px;object-fit:contain;margin:0 auto;border-radius:12px;border:1px solid rgba(170,197,238,.32)}
 .image-preview{display:none;max-width:260px;max-height:170px;object-fit:contain;margin:12px auto 0;border-radius:12px;border:1px solid var(--line)}.image-help{grid-column:1/-1;color:var(--muted);font-size:12px;line-height:1.5;margin-top:-3px}.sub{color:var(--muted);font-size:14px;line-height:1.6}
 .answers{display:grid;grid-template-columns:1fr 1fr;gap:13px;margin:18px 0 23px}
 .answer{position:relative;display:flex;align-items:center;min-height:70px;background:linear-gradient(135deg,#142c58,#0e2043);border:1px solid #34517f;color:var(--text);padding:17px 18px;border-radius:15px;text-align:left;font-size:15px;line-height:1.45;cursor:pointer;transition:transform .18s,border-color .18s,background .18s,box-shadow .18s}
@@ -61,7 +61,7 @@ label.field{display:block;color:#d9e3f7;font-size:13px}input[type=file]{font:inh
 </head>
 <body><div class="wrap">
 <div class="top"><div class="logo">★ QUIZ SHOW</div><div>КОМАНДНАЯ ВИКТОРИНА</div></div>
-<header class="hero"><h1>Кто? Там? Тогда? ... уже поздно</h1></header>
+<header class="hero"><h1>Кто? Там? Тогда? ... уже поздно</span></h1></header>
 <div class="layout">
 <main class="main">
 <div class="statusrow"><span id="progressText">Готовы к игре?</span><span class="pill" id="prizeNow">Счёт команд</span></div>
@@ -81,8 +81,8 @@ label.field{display:block;color:#d9e3f7;font-size:13px}input[type=file]{font:inh
   <div style="font-size:52px">🎤</div>
   <p class="sub">СЕЙЧАС ОТВЕЧАЕТ</p>
   <div class="big" id="turnTeamName"></div>
-  <p class="sub">Приготовьтесь! Вопрос появится через 3 секунды.</p>
-  <div class="pill" id="turnCountdown">3</div>
+  <p class="sub">Приготовьтесь! Вопрос появится через 10 секунд.</p>
+  <div class="pill" id="turnCountdown">10</div>
 </section>
 <section id="game" class="hidden">
 <div class="statusrow"><span id="questionNumber">ВОПРОС 1</span><span class="pill" id="currentTeam">Ход команды</span></div>
@@ -97,7 +97,7 @@ label.field{display:block;color:#d9e3f7;font-size:13px}input[type=file]{font:inh
 <div class="questionbox"><h2 id="questionText"></h2><img id="questionImage" class="question-image hidden" alt="Иллюстрация к вопросу"></div>
 <div class="answers" id="answers"></div>
 <div class="message" id="message" aria-live="polite"></div>
-<img id="answerImage" class="question-image hidden" alt="Фото правильного ответа">
+<div class="reveal-box hidden" id="answerReveal"><h3>А вот кто был на фото 👀</h3><img id="revealImage" class="reveal-image" alt="Фото после ответа"></div>
 </section>
 <section id="end" class="screen hidden">
 <div style="font-size:52px">🏆</div>
@@ -130,6 +130,11 @@ label.field{display:block;color:#d9e3f7;font-size:13px}input[type=file]{font:inh
 
       <span class="image-help">Изображение будет уменьшено и загружено в приватный Supabase Storage.</span>
       <img id="imagePreview" class="image-preview" alt="Предпросмотр изображения">
+      <label class="field full">Фото, которое показать после ответа (необязательно)
+        <input id="revealImageFile" type="file" accept="image/*" style="display:block;width:100%;margin-top:9px;color:white">
+      </label>
+      <span class="image-help">Это фото появится после правильного ответа, ошибки или окончания времени. Его можно не добавлять.</span>
+      <img id="revealImagePreview" class="image-preview" alt="Предпросмотр фото после ответа">
 
       <input class="field" id="optA" placeholder="Вариант A" required>
       <input class="field" id="optB" placeholder="Вариант B" required>
@@ -314,7 +319,7 @@ async function loadQuestionsFromCloud(){
  if(!supabaseReady){questions=structuredClone(defaults);renderList();return}
 const {data,error}=await supabaseClient
  .from('questions')
- .select('id,question,answers,correct_answer,image_path,prize_level')
+ .select('id,question,answers,correct_answer,image_path,reveal_image_path,prize_level')
  .order('prize_level',{ascending:true,nullsFirst:false})
  .order('created_at',{ascending:true}); if(error){$('authStatus').textContent='Ошибка загрузки вопросов: '+error.message;questions=[]}
 else{
@@ -422,10 +427,8 @@ function renderQuestion(){
  $('currentTeam').textContent=team.name;
 
  $('questionText').textContent=q.question;
- $('questionImage').removeAttribute('src');
- $('questionImage').classList.add('hidden');
- $('answerImage').removeAttribute('src');
- $('answerImage').classList.add('hidden');
+ $('questionImage').src=q.image||'';
+ $('questionImage').classList.toggle('hidden',!q.image);
 
  $('answers').innerHTML=Object.entries(q.options).map(([k,v])=>
    `<button class="answer" data-answer="${k}"><b>${k}:</b>${escapeHtml(v)}</button>`
@@ -463,25 +466,9 @@ function renderQuestion(){
    }
  },1000);
 }
-function showAnswerImage(q){
- const image=$('answerImage');
- if(q.image){
-  image.src=q.image;
-  image.classList.remove('hidden');
- }else{
-  image.removeAttribute('src');
-  image.classList.add('hidden');
- }
-}
 function nextQuestion(message){
- stopTimer();
- locked=true;
- const q=questions[index];
- $('message').textContent=message;
- showAnswerImage(q);
- // Если у вопроса есть фото, оставляем его на экране дольше.
- const delay=q.image?5000:1100;
- setTimeout(()=>{index++;renderQuestion()},delay)
+ stopTimer();locked=true;$('message').textContent=message;
+ setTimeout(()=>{index++;renderQuestion()},1100)
 }
 function choose(key){
  if(locked)return;
@@ -512,8 +499,7 @@ function handleTimeout(){
  stats[teamIndex].timeout++;renderScore();
  $('answers').querySelectorAll('button').forEach(b=>{b.disabled=true;if(b.dataset.answer===q.answer)b.classList.add('correct')});
  $('message').textContent=`Время вышло! Правильный ответ: ${q.answer} — ${q.options[q.answer]}. Игра продолжается!`;
- showAnswerImage(q);
- setTimeout(()=>{index++;renderQuestion()},q.image?5000:1400)
+ setTimeout(()=>{index++;renderQuestion()},1400)
 }
 function finish(){
  stopTimer();locked=true;show('end');
