@@ -61,7 +61,7 @@ label.field{display:block;color:#d9e3f7;font-size:13px}input[type=file]{font:inh
 </head>
 <body><div class="wrap">
 <div class="top"><div class="logo">★ QUIZ SHOW</div><div>КОМАНДНАЯ ВИКТОРИНА</div></div>
-<header class="hero"><h1>Кто? Там? Тогда? ... уже поздно</span></h1></header>
+<header class="hero"><h1>Кто? Там? Тогда? ... уже поздно</h1></header>
 <div class="layout">
 <main class="main">
 <div class="statusrow"><span id="progressText">Готовы к игре?</span><span class="pill" id="prizeNow">Счёт команд</span></div>
@@ -81,8 +81,8 @@ label.field{display:block;color:#d9e3f7;font-size:13px}input[type=file]{font:inh
   <div style="font-size:52px">🎤</div>
   <p class="sub">СЕЙЧАС ОТВЕЧАЕТ</p>
   <div class="big" id="turnTeamName"></div>
-  <p class="sub">Приготовьтесь! Вопрос появится через 10 секунд.</p>
-  <div class="pill" id="turnCountdown">10</div>
+  <p class="sub">Приготовьтесь! Вопрос появится через 3 секунды.</p>
+  <div class="pill" id="turnCountdown">3</div>
 </section>
 <section id="game" class="hidden">
 <div class="statusrow"><span id="questionNumber">ВОПРОС 1</span><span class="pill" id="currentTeam">Ход команды</span></div>
@@ -97,6 +97,7 @@ label.field{display:block;color:#d9e3f7;font-size:13px}input[type=file]{font:inh
 <div class="questionbox"><h2 id="questionText"></h2><img id="questionImage" class="question-image hidden" alt="Иллюстрация к вопросу"></div>
 <div class="answers" id="answers"></div>
 <div class="message" id="message" aria-live="polite"></div>
+<img id="answerImage" class="question-image hidden" alt="Фото правильного ответа">
 </section>
 <section id="end" class="screen hidden">
 <div style="font-size:52px">🏆</div>
@@ -421,8 +422,10 @@ function renderQuestion(){
  $('currentTeam').textContent=team.name;
 
  $('questionText').textContent=q.question;
- $('questionImage').src=q.image||'';
- $('questionImage').classList.toggle('hidden',!q.image);
+ $('questionImage').removeAttribute('src');
+ $('questionImage').classList.add('hidden');
+ $('answerImage').removeAttribute('src');
+ $('answerImage').classList.add('hidden');
 
  $('answers').innerHTML=Object.entries(q.options).map(([k,v])=>
    `<button class="answer" data-answer="${k}"><b>${k}:</b>${escapeHtml(v)}</button>`
@@ -460,9 +463,25 @@ function renderQuestion(){
    }
  },1000);
 }
+function showAnswerImage(q){
+ const image=$('answerImage');
+ if(q.image){
+  image.src=q.image;
+  image.classList.remove('hidden');
+ }else{
+  image.removeAttribute('src');
+  image.classList.add('hidden');
+ }
+}
 function nextQuestion(message){
- stopTimer();locked=true;$('message').textContent=message;
- setTimeout(()=>{index++;renderQuestion()},1100)
+ stopTimer();
+ locked=true;
+ const q=questions[index];
+ $('message').textContent=message;
+ showAnswerImage(q);
+ // Если у вопроса есть фото, оставляем его на экране дольше.
+ const delay=q.image?5000:1100;
+ setTimeout(()=>{index++;renderQuestion()},delay)
 }
 function choose(key){
  if(locked)return;
@@ -493,7 +512,8 @@ function handleTimeout(){
  stats[teamIndex].timeout++;renderScore();
  $('answers').querySelectorAll('button').forEach(b=>{b.disabled=true;if(b.dataset.answer===q.answer)b.classList.add('correct')});
  $('message').textContent=`Время вышло! Правильный ответ: ${q.answer} — ${q.options[q.answer]}. Игра продолжается!`;
- setTimeout(()=>{index++;renderQuestion()},1400)
+ showAnswerImage(q);
+ setTimeout(()=>{index++;renderQuestion()},q.image?5000:1400)
 }
 function finish(){
  stopTimer();locked=true;show('end');
